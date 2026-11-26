@@ -1,0 +1,32 @@
+{
+  "topic_id": "sample-supervised-learning-talk",
+  "category": "tech-ai",
+  "title": "Sample: Supervised Learning Talk",
+  "source_type": "youtube_digest",
+  "status": "new",
+  "summary_overview": "",
+  "terms": [
+    {
+      "text": "supervised learning",
+      "meaning_zh": "监督学习",
+      "source_sentence": "We use supervised learning to map inputs to labels.",
+      "timestamp_seconds": 4,
+      "collocations": ["supervised learning algorithm", "supervised learning task"],
+      "when_to_use": "When naming the ML paradigm that learns from labeled data"
+    }
+  ],
+  "expressions": [
+    {
+      "text": "learn X-to-Y mappings",
+      "type": "REUSABLE_PATTERN",
+      "quality": "A",
+      "source": "from_video",
+      "meaning_zh": "学习从X到Y的映射",
+      "source_sentence": "The model learns image-to-label mappings.",
+      "timestamp_seconds": 42,
+      "natural_alternatives": []
+    }
+  ],
+  "created_at": "2026-11-18T00:00:00+00:00",
+  "updated_at": null
+}

@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+data/speaking_review.db
+data/speaking_feedback/
+data/practice_topics/*.json
+!data/practice_topics/sample-topic.json
