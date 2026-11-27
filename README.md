@@ -17,6 +17,11 @@ design is based on, and the deployment history.
   `scripts/export_obsidian_notes.py` (laptop) → GitHub → `sesame-data-sync.timer`
   (VM, pulls every 15 min).
 
+See [deploy/README.md](deploy/README.md) + [deploy/bootstrap.sh](deploy/bootstrap.sh)
+for a one-click, idempotent script that reproduces this entire VM setup from
+scratch on any fresh Ubuntu box -- useful for migrating clouds later without
+replaying every command by hand.
+
 ## Sesame Skill (paste into Maya → Agents → Skills → Create your first skill)
 
 Adding the custom app alone doesn't tell Maya *when*/*how* to use the tools —

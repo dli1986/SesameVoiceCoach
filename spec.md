@@ -4,7 +4,7 @@
 
 🚀 方案名称：基于 Sesame App + 远程 MCP 的个人英语听力口语智能闭环系统
 
-## 跨项目全景图（2026-11-19，随进度更新——颜色=真实状态，不是计划）
+## 跨项目全景图（2026-11-27，随进度更新——颜色=真实状态，不是计划）
 
 ```mermaid
 flowchart TB
@@ -19,7 +19,7 @@ flowchart TB
         OBS_API["Obsidian Local REST API<br/>127.0.0.1:27123"]
         YTD["youtube-digest 插件<br/>+ copilot_proxy.py<br/>Engineering English 笔记"]
         PCA_LOCAL["PCA（本机运行中）<br/>ingest 以上三个源<br/>LLM: 本地 Ollama qwen3:8b<br/>watch_on_startup = 实时监听"]
-        EXPORT["export_obsidian_notes.py<br/>已写好，待实测"]
+        EXPORT["export_obsidian_notes.py<br/>已验证：10/10 条真实素材已导出"]
 
         YTD --> OBS_API
         OBS_API --> EXPORT
@@ -29,20 +29,22 @@ flowchart TB
     end
 
     subgraph GITHUB["GitHub（笔记本与 VM 的同步桥）"]
-        REPO1["sesame-voice-coach-data<br/>已创建"]
+        REPO1["sesame-voice-coach-data<br/>10 条真实素材，自动同步中"]
         REPO2["PKG-Wiki 镜像仓库<br/>PCA 上线才需要，未建"]
+        CODE["SesameVoiceCoach 代码仓库<br/>dli1986/SesameVoiceCoach，公开"]
     end
 
     EXPORT -->|git push| REPO1
 
     subgraph VM["日本 VM —— 部署中"]
         CADDY["Caddy 自动 HTTPS"]
-        MCP["SesameVoiceCoach MCP server<br/>代码已写完，部署中"]
+        MCP["SesameVoiceCoach MCP server<br/>已部署运行中（5 个工具）"]
         PCA_VM["PCA（VM 实例）<br/>规划中，尚未开始"]
         APIKEY["付费 LLM API Key<br/>OpenAI / Anthropic"]
 
-        REPO1 -->|git pull 定时| MCP
+        REPO1 -->|git pull 定时（15 分钟一次）| MCP
         MCP -->|git push 回写状态| REPO1
+        CODE -->|git pull| MCP
         REPO2 -.->|git pull 未来| PCA_VM
         PCA_VM -->|推理调用| APIKEY
         CADDY --> MCP
@@ -60,15 +62,28 @@ flowchart TB
     DOM -->|duoli.dev / www| VERCEL
     DOM -->|mcp.duoli.dev| CADDY
 
-    PHONE["Sesame App Maya<br/>Apps 到 Add custom app"] -->|HTTPS 加密钥路径| CADDY
+    subgraph SESAME["Sesame App（手机端）—— 已连接"]
+        PHONE["Maya · Apps<br/>voice coach 已添加"]
+        SKILL["Skill: English Coach<br/>驱动 5 个工具的调用时机"]
+        SCHEDULE["Schedule: 定时触发<br/>工作日 8:00 AM，跑 English Coach"]
+        SCHEDULE --> SKILL
+        SKILL --> PHONE
+    end
+
+    PHONE -->|HTTPS 加密钥路径| CADDY
 
     classDef done fill:#1f8a4c,color:#fff,stroke:#145c33;
     classDef inprogress fill:#c9960c,color:#111,stroke:#8a6600;
     classDef planned fill:#555555,color:#eeeeee,stroke:#333333,stroke-dasharray: 4 3;
 
     class REPO1 done
+    class CODE done
+    class EXPORT done
     class DOM done
     class MCP done
+    class PHONE done
+    class SKILL done
+    class SCHEDULE done
     class PCA_VM planned
     class REPO2 planned
 ```
