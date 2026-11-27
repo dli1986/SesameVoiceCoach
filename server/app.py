@@ -127,4 +127,12 @@ def save_instant_topic(title: str, summary: str, category: str | None = None) ->
 
 
 if __name__ == "__main__":
-    mcp.run(transport="http", host=config.MCP_HOST, port=config.MCP_PORT, path=config.MCP_PATH)
+    # access_log=False: the secret MCP_PATH segment is the only auth control
+    # here, so it must never be written to uvicorn's request log.
+    mcp.run(
+        transport="http",
+        host=config.MCP_HOST,
+        port=config.MCP_PORT,
+        path=config.MCP_PATH,
+        uvicorn_config={"access_log": False},
+    )
