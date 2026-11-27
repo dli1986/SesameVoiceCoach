@@ -68,7 +68,7 @@ flowchart TB
 
     class REPO1 done
     class DOM done
-    class MCP inprogress
+    class MCP done
     class PCA_VM planned
     class REPO2 planned
 ```
@@ -174,6 +174,8 @@ Tool 4: `mark_topic_mastered`
 - `MCP_PATH` 的随机密钥段使用高熵随机值，定期轮换；Git 仓库的部署密钥（deploy key）只给 `sesame-voice-coach-data` 这一个仓库的拉取/推送权限，不要用能访问所有仓库的个人 token。
 - 建议装 fail2ban 或等效工具防止对公网 443 的暴力探测影响到同机的 VPN 服务稳定性。
 
+**以上清单已于 2026-11-26 全部落地验证**：`sesame-mcp` 专用系统账号 + 仓库级 deploy key；FastMCP 只监听 `127.0.0.1:8765`，由 Caddy（TLS-ALPN-01，证书签发成功）反代到 `mcp.duoli.dev`；ufw + Azure NSG 双层只放行 443 + 原有 VPN 端口；`caddy-mcp` fail2ban jail（基于 Caddy JSON access log 的 `client_ip`/`status` 字段，60 秒内 10 次 404 封 1 小时，已用 `fail2ban-regex` 验证正则命中真实日志）。Sesame App 手机端已成功添加该 MCP server（"voice coach"），且日志里能看到真实客户端完整走完 MCP `initialize` 握手并返回 200/202。
+
 八、 正式开工前仍需确认的事项（Open Questions）
 
 **已核实（2026-11-18，通过远程连接 VM 的另一个 Copilot 实例跑命令确认，非推测）：**
@@ -185,12 +187,12 @@ Tool 4: `mark_topic_mastered`
 | Python | 系统自带 3.12.3，但 `python3-venv`/`python3-pip` **未安装**，需要新装 |
 | Docker / Caddy / Nginx | **均未安装**，需要新装 Caddy（不需要 Docker，FastMCP 直接跑 systemd service 即可） |
 | Git | 2.43.0，已装 |
-| 系统用户 | 只有 `root` + `azureuser`（uid 1000，sudo 组，**免密 sudo**），**没有任何专用低权限服务账号**——spec 第七章要求的隔离用户需要新建 |
+| 系统用户 | 只有 `root` + `azureuser`（uid 1000，sudo 组，**免密 sudo**），~~没有任何专用低权限服务账号~~ **已建：`sesame-mcp`**（无登录 shell，home 在 `/opt/sesame-mcp`） |
 | 现有服务 | `xray.service`（⚠️ 以 root 运行，非本次任务范围但记录在案）+ `wg-quick@wg0.service`，均正常 |
-| fail2ban | 运行中，但**只配置了 `sshd` 一个 jail**，还没有 Caddy/MCP 的 jail |
-| ufw（已启用，默认拒绝入站） | 只放行 `22/tcp`（SSH）、`51820/udp`（WireGuard）、`51727/tcp+udp`（xray）。**`80/443` 完全没有监听/没有规则**——新加 Caddy 是一块干净的空地，不会和现有三条规则冲突 |
+| fail2ban | ~~只配置了 `sshd` 一个 jail~~ **已加 `caddy-mcp` jail**（2026-11-26，基于 Caddy access log，验证生效） |
+| ufw（已启用，默认拒绝入站） | 原有 `22/tcp`/`51820/udp`/`51727/tcp+udp` 之外，**已加 `443/tcp`**（Caddy 用），与原有三条规则无冲突 |
 
-**仍未解决（本轮新发现，之前没想到）：**
+**仍未解决（截至 2026-11-26）：**
 
 1. ~~Caddy 自动 HTTPS 需要一个真实域名~~ **已完成（2026-11-26）**：域名/DNS/VM 公网 IP 三件事全部落地：
    - VM 公网 IP 确认为 `20.46.124.151`，在 Azure 门户里确认 `Assignment: Static`（本来就是静态，无需额外操作）。

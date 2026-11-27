@@ -55,3 +55,25 @@ def test_mark_mastered_flips_status_and_persists(tmp_path):
 def test_mark_mastered_returns_false_for_unknown_topic(tmp_path):
     source = JsonFileTopicSource(tmp_path)
     assert source.mark_mastered("does-not-exist") is False
+
+
+def test_create_topic_is_immediately_pickable_and_persisted(tmp_path):
+    source = JsonFileTopicSource(tmp_path)
+
+    topic_id = source.create_topic("A walk-and-talk idea", "Thoughts on X", "instant-idea")
+
+    assert topic_id.startswith("instant-a-walk-and-talk-idea-")
+    picked = source.pick_topic(category="instant-idea")
+    assert picked is not None
+    assert picked.topic_id == topic_id
+    assert picked.source_type == "instant_idea"
+
+    on_disk = json.loads((tmp_path / f"{topic_id}.json").read_text(encoding="utf-8"))
+    assert on_disk["summary_overview"] == "Thoughts on X"
+
+
+def test_create_topic_avoids_collisions_for_same_title(tmp_path):
+    source = JsonFileTopicSource(tmp_path)
+    first = source.create_topic("Same title", "summary 1", "instant-idea")
+    second = source.create_topic("Same title", "summary 2", "instant-idea")
+    assert first != second

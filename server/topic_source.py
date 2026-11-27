@@ -5,11 +5,19 @@ from __future__ import annotations
 
 import json
 import random
+import re
+import secrets
+import unicodedata
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 from .git_sync import commit_and_push
 from .models import Topic, utcnow_iso
+
+
+def _slugify(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "topic"
 
 
 class PracticeTopicSource(ABC):
@@ -18,6 +26,9 @@ class PracticeTopicSource(ABC):
 
     @abstractmethod
     def mark_mastered(self, topic_id: str) -> bool: ...
+
+    @abstractmethod
+    def create_topic(self, title: str, summary: str, category: str) -> str: ...
 
 
 class JsonFileTopicSource(PracticeTopicSource):
@@ -65,3 +76,22 @@ class JsonFileTopicSource(PracticeTopicSource):
         if self.git_sync_enabled:
             commit_and_push(self.git_repo_dir, f"Mark topic {topic_id} as discussed")
         return True
+
+    def create_topic(self, title: str, summary: str, category: str) -> str:
+        """Archives a topic that didn't come from the synced archive -- e.g. a
+        spontaneous idea raised live in conversation. Random suffix avoids
+        collisions since, unlike video titles, these have no natural unique key."""
+        topic_id = f"instant-{_slugify(title)}-{secrets.token_hex(3)}"
+        topic = Topic(
+            topic_id=topic_id,
+            category=category,
+            title=title,
+            source_type="instant_idea",
+            status="new",
+            summary_overview=summary,
+        )
+        path = self.topics_dir / f"{topic_id}.json"
+        path.write_text(json.dumps(topic.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+        if self.git_sync_enabled:
+            commit_and_push(self.git_repo_dir, f"Add instant topic {topic_id}")
+        return topic_id

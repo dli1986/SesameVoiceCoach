@@ -115,5 +115,16 @@ def mark_topic_mastered(topic_id: str) -> dict:
     return {"marked": topic_source.mark_mastered(topic_id)}
 
 
+@mcp.tool()
+def save_instant_topic(title: str, summary: str, category: str | None = None) -> dict:
+    """Archive a spontaneous topic that came up live in conversation (not pulled
+    from the synced YouTubeDigest/Obsidian archive) -- e.g. a personal or
+    technical idea Duo brings up during a walk. Returns a topic_id usable with
+    save_speaking_feedback/mark_topic_mastered just like a repo-sourced topic,
+    and it will be eligible for get_practice_topic in future sessions too."""
+    topic_id = topic_source.create_topic(title, summary, category or "instant-idea")
+    return {"topic_id": topic_id}
+
+
 if __name__ == "__main__":
     mcp.run(transport="http", host=config.MCP_HOST, port=config.MCP_PORT, path=config.MCP_PATH)
