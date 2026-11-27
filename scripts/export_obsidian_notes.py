@@ -6,19 +6,27 @@ Local REST API, and writes them into a sesame-voice-coach-data git clone's
 
 This only runs on this machine, where Obsidian + the Local REST API plugin are
 actually alive (127.0.0.1:27123) -- see SesameVoiceCoach/spec.md chapters 4/5.
-
-ASSUMPTION TO VERIFY: `GET /vault/{dir}/` on the Local REST API plugin returns
-`{"files": [...]}` (per the obsidian-local-rest-api plugin's documented shape).
-Not yet confirmed against a real running vault on this machine -- run with
---dry-run first and check the printed file list before trusting it.
+Confirmed working against the real vault multiple times (2026-11-27): all 10
+Engineering English videos exported and pushed successfully.
 
 There is currently no "tech-ai" vs "native-english" category signal anywhere
 in the saved data, so --category is applied uniformly to every exported topic
 until a real per-note category field exists.
 
-Usage:
-    python scripts/export_obsidian_notes.py --repo-dir C:\\path\\to\\sesame-voice-coach-data --dry-run
-    python scripts/export_obsidian_notes.py --repo-dir C:\\path\\to\\sesame-voice-coach-data --push
+Required before running -- set these once per shell session (values match the
+real Obsidian Local REST API plugin config in youtube-digest/.env):
+    $env:OBSIDIAN_API_KEY = "<copy from youtube-digest/.env's OBSIDIAN_API_KEY>"
+Optional (only if not using the defaults below):
+    $env:OBSIDIAN_BASE_URL = "http://127.0.0.1:27123"
+    $env:OBSIDIAN_VAULT_FOLDER = "Engineering English"
+
+Typical workflow after saving new videos in youtube-digest:
+    python scripts/export_obsidian_notes.py --dry-run          # see what's new, writes nothing
+    python scripts/export_obsidian_notes.py --push              # write + commit + push for real
+
+--repo-dir defaults to the laptop's real local clone of sesame-voice-coach-data
+(C:\\Users\\dli\\Projects\\MyTest\\sesame-voice-coach-data); pass --repo-dir to
+override if you ever clone it somewhere else.
 """
 from __future__ import annotations
 
@@ -74,12 +82,25 @@ def sidecar_to_topic(sidecar: dict, category: str) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo-dir", required=True, help="Path to the sesame-voice-coach-data git clone")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--repo-dir",
+        default=r"C:\Users\dli\Projects\MyTest\sesame-voice-coach-data",
+        help="Path to the sesame-voice-coach-data git clone (default: the laptop's real local clone)",
+    )
     parser.add_argument("--category", default="tech-ai", help="Category tag applied to every exported topic")
     parser.add_argument("--push", action="store_true", help="git add/commit/push after exporting")
     parser.add_argument("--dry-run", action="store_true", help="List what would be exported, write nothing")
     args = parser.parse_args()
+
+    if not OBSIDIAN_API_KEY:
+        print(
+            "OBSIDIAN_API_KEY is not set -- copy the value from youtube-digest/.env first:\n"
+            '    $env:OBSIDIAN_API_KEY = "<the value>"',
+        )
+        sys.exit(1)
 
     topics_dir = Path(args.repo_dir) / "topics"
 
@@ -107,6 +128,11 @@ def main() -> None:
     if args.push and exported:
         ok = commit_and_push(Path(args.repo_dir), f"Export {exported} new practice topic(s)")
         print("Pushed to git." if ok else "git push skipped/failed -- check logs.")
+        if ok:
+            print(
+                "VM will auto-pull within 15 min (sesame-data-sync.timer), or trigger now:\n"
+                "    sudo systemctl start sesame-data-sync.service"
+            )
 
 
 if __name__ == "__main__":
