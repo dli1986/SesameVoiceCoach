@@ -125,8 +125,13 @@ def main() -> None:
             exported += 1
 
     print(f"Exported {exported} new topic(s) to {topics_dir}")
-    if args.push and exported:
-        ok = commit_and_push(Path(args.repo_dir), f"Export {exported} new practice topic(s)")
+    if args.push:
+        # Always attempt commit/push, not just when this run found new topics --
+        # a prior run's files can be stuck on disk but never committed (e.g. a
+        # transient git/network failure), and out_path.exists() would otherwise
+        # make those permanently invisible to future --push runs.
+        message = f"Export {exported} new practice topic(s)" if exported else "Sync pending exported topic(s)"
+        ok = commit_and_push(Path(args.repo_dir), message)
         print("Pushed to git." if ok else "git push skipped/failed -- check logs.")
         if ok:
             print(
